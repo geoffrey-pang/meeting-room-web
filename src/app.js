@@ -18,12 +18,29 @@ const elements = {
   organizer: document.querySelector("#organizer"),
   scheduleDate: document.querySelector("#schedule-date"),
   reservationList: document.querySelector("#reservation-list"),
+  cancelDialog: document.querySelector("#cancel-dialog"),
+  cancelTitle: document.querySelector("#cancel-title"),
+  cancelRoom: document.querySelector("#cancel-room"),
+  cancelSlot: document.querySelector("#cancel-slot"),
+  cancelError: document.querySelector("#cancel-error"),
+  dismissCancel: document.querySelector("#dismiss-cancel"),
+  confirmCancel: document.querySelector("#confirm-cancel"),
   toast: document.querySelector("#toast")
 };
+
+const API_BASE = new URL("api/", document.baseURI).pathname;
+
+function apiUrl(path) {
+  return `${API_BASE}${String(path).replace(/^\/+/, "")}`;
+}
 
 const state = {
   rooms: [],
   selectedRoomId: null,
+  reservations: [],
+  pendingCancel: null,
+  pendingCancelButton: null,
+  canceling: false,
   toastTimer: null
 };
 
@@ -53,7 +70,7 @@ function escapeHtml(value) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     ...options,
     headers: {
       "content-type": "application/json",
@@ -149,6 +166,7 @@ function clearSelection() {
 }
 
 function renderReservations(reservations) {
+  state.reservations = reservations;
   elements.reservationCount.textContent = String(reservations.length);
   elements.scheduleDate.textContent = formatLongDate(elements.bookingDate.value);
 
@@ -163,14 +181,21 @@ function renderReservations(reservations) {
   }
 
   elements.reservationList.innerHTML = reservations.map((reservation) => `
-    <article class="reservation-row">
+    <article class="reservation-row" data-testid="reservation-row" data-reservation-id="${escapeHtml(reservation.id)}">
       <time>${escapeHtml(reservation.startTime)}<span>${escapeHtml(reservation.endTime)}</span></time>
       <div class="reservation-line"><span></span></div>
       <div class="reservation-copy">
         <h3>${escapeHtml(reservation.title)}</h3>
         <p>${escapeHtml(reservation.roomName)} · ${escapeHtml(reservation.organizer)}</p>
       </div>
-      <span class="reservation-state">已确认</span>
+      <div class="reservation-actions">
+        <span class="reservation-state">已确认</span>
+        <button class="cancel-button" type="button" data-testid="cancel-reservation"
+                data-action="cancel" data-reservation-id="${escapeHtml(reservation.id)}"
+                aria-haspopup="dialog" aria-label="取消预约：${escapeHtml(reservation.title)}">
+          取消预约
+        </button>
+      </div>
     </article>
   `).join("");
 }
@@ -189,8 +214,8 @@ async function loadDashboard() {
   try {
     const query = new URLSearchParams({ date, startTime, endTime });
     const [roomsBody, reservationsBody] = await Promise.all([
-      api(`/api/rooms?${query}`),
-      api(`/api/reservations?date=${encodeURIComponent(date)}`)
+      api(`rooms?${query}`),
+      api(`reservations?date=${encodeURIComponent(date)}`)
     ]);
     state.rooms = roomsBody.rooms;
     const available = state.rooms.filter((room) => room.available).length;
@@ -225,7 +250,7 @@ elements.bookingForm.addEventListener("submit", async (event) => {
   elements.submitBooking.disabled = true;
   elements.submitBooking.textContent = "正在预约…";
   try {
-    await api("/api/reservations", {
+    await api("reservations", {
       method: "POST",
       body: JSON.stringify({
         roomId: state.selectedRoomId,
@@ -245,6 +270,91 @@ elements.bookingForm.addEventListener("submit", async (event) => {
   } finally {
     elements.submitBooking.textContent = "确认预约";
   }
+});
+
+function openCancelDialog(reservationId, trigger) {
+  const reservation = state.reservations.find(
+    (candidate) => candidate.id === reservationId
+  );
+  if (!reservation || state.canceling || elements.cancelDialog.open) return;
+
+  state.pendingCancel = reservation;
+  state.pendingCancelButton = trigger ?? null;
+  elements.cancelTitle.textContent = reservation.title;
+  elements.cancelRoom.textContent = reservation.roomName;
+  elements.cancelSlot.textContent = `${reservation.startTime}–${reservation.endTime}`;
+  elements.cancelError.textContent = "";
+  elements.cancelError.hidden = true;
+  elements.confirmCancel.disabled = false;
+  elements.dismissCancel.disabled = false;
+  elements.confirmCancel.textContent = "确认取消";
+  elements.cancelDialog.showModal();
+}
+
+function closeCancelDialog() {
+  if (state.canceling || !elements.cancelDialog.open) return;
+  elements.cancelDialog.close();
+}
+
+elements.reservationList.addEventListener("click", (event) => {
+  const button = event.target.closest('button[data-action="cancel"]');
+  if (!button) return;
+  openCancelDialog(button.dataset.reservationId, button);
+});
+
+elements.dismissCancel.addEventListener("click", closeCancelDialog);
+
+elements.cancelDialog.addEventListener("click", (event) => {
+  if (event.target === elements.cancelDialog) closeCancelDialog();
+});
+
+elements.cancelDialog.addEventListener("cancel", (event) => {
+  if (state.canceling) event.preventDefault();
+});
+
+elements.cancelDialog.addEventListener("close", () => {
+  state.pendingCancel = null;
+  if (state.pendingCancelButton) state.pendingCancelButton.disabled = false;
+  state.pendingCancelButton = null;
+  elements.cancelError.textContent = "";
+  elements.cancelError.hidden = true;
+});
+
+elements.confirmCancel.addEventListener("click", async () => {
+  if (!state.pendingCancel || state.canceling) return;
+  const reservation = state.pendingCancel;
+
+  state.canceling = true;
+  elements.cancelDialog.setAttribute("aria-busy", "true");
+  elements.confirmCancel.disabled = true;
+  elements.dismissCancel.disabled = true;
+  elements.confirmCancel.textContent = "正在取消…";
+  if (state.pendingCancelButton) state.pendingCancelButton.disabled = true;
+  elements.cancelError.textContent = "";
+  elements.cancelError.hidden = true;
+
+  try {
+    await api(`reservations/${encodeURIComponent(reservation.id)}`, {
+      method: "DELETE"
+    });
+  } catch (error) {
+    state.canceling = false;
+    elements.cancelDialog.removeAttribute("aria-busy");
+    elements.confirmCancel.disabled = false;
+    elements.dismissCancel.disabled = false;
+    elements.confirmCancel.textContent = "确认取消";
+    if (state.pendingCancelButton) state.pendingCancelButton.disabled = false;
+    elements.cancelError.textContent = error.message;
+    elements.cancelError.hidden = false;
+    showToast(error.message, "error");
+    return;
+  }
+
+  state.canceling = false;
+  elements.cancelDialog.removeAttribute("aria-busy");
+  elements.cancelDialog.close();
+  showToast("预约已取消，会议室和时段已释放");
+  await loadDashboard();
 });
 
 const today = localDateString();

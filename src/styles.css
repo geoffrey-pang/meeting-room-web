@@ -632,6 +632,118 @@ button:disabled {
   font-weight: 800;
 }
 
+.reservation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cancel-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--coral-dark);
+  background: var(--white);
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: border-color 160ms ease, background 160ms ease, opacity 160ms ease;
+}
+
+.cancel-button:not(:disabled):hover {
+  border-color: var(--coral);
+  background: rgba(255, 125, 97, 0.08);
+}
+
+.cancel-button:disabled {
+  opacity: 0.42;
+}
+
+.cancel-button:focus-visible {
+  outline: 2px solid var(--mint-dark);
+  outline-offset: 2px;
+}
+
+.cancel-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.cancel-dialog::backdrop {
+  background: rgba(23, 33, 33, 0.45);
+}
+
+.cancel-dialog-body {
+  padding: 28px;
+}
+
+.cancel-dialog h2 {
+  margin: 0;
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+}
+
+.cancel-dialog-desc {
+  margin: 8px 0 20px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.cancel-summary {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.cancel-summary div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.cancel-summary dt {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.cancel-summary dd {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cancel-error {
+  margin: 0 0 16px;
+  color: var(--coral-dark);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.cancel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.button-quiet {
+  color: var(--ink);
+  background: var(--paper);
+}
+
 .empty-schedule,
 .empty-state {
   padding: 42px 24px;
@@ -726,7 +838,8 @@ footer {
   .room-grid { grid-template-columns: 1fr; }
   .main-column, .booking-panel, .schedule { padding: 20px; }
   .section-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .reservation-row { grid-template-columns: 60px 20px 1fr; }
+  .reservation-row { grid-template-columns: 60px 20px minmax(0, 1fr); }
+  .reservation-actions { grid-column: 3; justify-content: flex-start; flex-wrap: wrap; }
   .reservation-state { display: none; }
   footer { flex-direction: column; justify-content: center; gap: 8px; }
 }

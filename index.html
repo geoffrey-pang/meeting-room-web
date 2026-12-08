@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="简单、清晰的会议室预约应用">
     <title>Roomly · 会议室预约</title>
-    <link rel="stylesheet" href="/assets/styles.css">
+    <link rel="stylesheet" href="./assets/styles.css">
   </head>
   <body>
     <div class="app-shell">
@@ -134,7 +134,28 @@
       </footer>
     </div>
 
+    <dialog class="cancel-dialog" id="cancel-dialog" data-testid="cancel-dialog"
+            aria-labelledby="cancel-dialog-title" aria-describedby="cancel-dialog-desc">
+      <div class="cancel-dialog-body">
+        <p class="section-kicker">CANCEL BOOKING</p>
+        <h2 id="cancel-dialog-title">取消这条预约？</h2>
+        <p id="cancel-dialog-desc" class="cancel-dialog-desc">
+          取消后，会议室和时段将立即释放，其他同事可以重新预约。
+        </p>
+        <dl class="cancel-summary">
+          <div><dt>会议主题</dt><dd id="cancel-title" data-testid="cancel-title"></dd></div>
+          <div><dt>会议室</dt><dd id="cancel-room" data-testid="cancel-room"></dd></div>
+          <div><dt>时段</dt><dd id="cancel-slot" data-testid="cancel-slot"></dd></div>
+        </dl>
+        <p class="cancel-error" id="cancel-error" data-testid="cancel-error" role="alert" hidden></p>
+        <div class="cancel-actions">
+          <button class="button button-quiet" id="dismiss-cancel" type="button" data-testid="dismiss-cancel">返回</button>
+          <button class="button button-coral" id="confirm-cancel" type="button" data-testid="confirm-cancel">确认取消</button>
+        </div>
+      </div>
+    </dialog>
+
     <div class="toast" id="toast" data-testid="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="/assets/app.js"></script>
+    <script type="module" src="./assets/app.js"></script>
   </body>
 </html>
